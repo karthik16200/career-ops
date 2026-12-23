@@ -1,0 +1,28 @@
+name: Import verified Career Ops snapshot
+on:
+  push:
+    branches: [import-career-ops]
+    paths: [.github/workflows/import.yml]
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        run: |
+          set -eu
+          git init --bare "$RUNNER_TEMP/source.git"
+          git -C "$RUNNER_TEMP/source.git" fetch --depth=1 https://github.com/career-ops-hq/career-ops.git f98f544f46711d41180df2ebcebb74cfb568fd6c
+          git fetch "$RUNNER_TEMP/source.git" f98f544f46711d41180df2ebcebb74cfb568fd6c
+          git read-tree FETCH_HEAD
+          git write-tree
+          test "$(git write-tree)" = 7e0133170dfb2125834e57554153e96cb008f564
+          git ls-files .github/workflows/ | while read -r path; do git update-index --force-remove "$path"; done
+          git read-tree --prefix=.github/workflows-disabled/ FETCH_HEAD:.github/workflows
+          test "$(git write-tree)" = 649881e586ba38878e7ac7757e76515440d328c4
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          commit=$(git commit-tree "$(git write-tree)" -p 7425c7aec2305bfe341542c19097eab5b8cfad40 -m "Import career-ops-hq/career-ops at f98f544f46711d41180df2ebcebb74cfb568fd6c with upstream workflows disabled")
+          git push origin "$commit:refs/heads/main"
