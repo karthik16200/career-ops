@@ -15,12 +15,12 @@ jobs:
           set -eu
           git init --bare "$RUNNER_TEMP/source.git"
           git -C "$RUNNER_TEMP/source.git" fetch --depth=1 https://github.com/career-ops-hq/career-ops.git f98f544f46711d41180df2ebcebb74cfb568fd6c
-          git fetch "$RUNNER_TEMP/source.git" f98f544f46711d41180df2ebcebb74cfb568fd6c
-          git read-tree FETCH_HEAD
+          git fetch --update-shallow "$RUNNER_TEMP/source.git" f98f544f46711d41180df2ebcebb74cfb568fd6c
+          git read-tree f98f544f46711d41180df2ebcebb74cfb568fd6c
           git write-tree
           test "$(git write-tree)" = 7e0133170dfb2125834e57554153e96cb008f564
           git ls-files .github/workflows/ | while read -r path; do git update-index --force-remove "$path"; done
-          git read-tree --prefix=.github/workflows-disabled/ FETCH_HEAD:.github/workflows
+          git read-tree --prefix=.github/workflows-disabled/ f98f544f46711d41180df2ebcebb74cfb568fd6c:.github/workflows
           test "$(git write-tree)" = 649881e586ba38878e7ac7757e76515440d328c4
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
